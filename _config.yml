@@ -1,0 +1,4 @@
+title: Instant Home Services
+description: Supply-demand analytics and a product case study for a 10-minute home-help marketplace (synthetic data)
+theme: jekyll-theme-cayman
+exclude: [src, sql, tests, run.py, requirements.txt, data, .venv]
