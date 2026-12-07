@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try it yourself: fix the peak-hour gap | Instant Home Services</title>
+<meta name="description" content="Interactive what-if model for a 10-minute home-help marketplace: change the roster, shifts, pay and bonus and see bookings, on-time rate and profit change.">
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #ffffff; --surface-2: #f6f7f8; --peak: #f1f2f4;
+    --text: #191919; --text-2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+    --mine: #257de0; --today: #8c8c8c; --accent: #257de0;
+    --good: #006c10; --bad: #c42b2c;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --surface: #191919; --surface-2: #222324; --peak: #232425;
+      --text: #efefef; --text-2: #9c9c9c; --grid: #303030; --axis: #474747;
+      --mine: #338ced; --today: #8a8a8a; --accent: #338ced;
+      --good: #53c556; --bad: #f0605f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface); color: var(--text); line-height: 1.5; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 48px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 8px 0 6px; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .lede { color: var(--text-2); margin: 0 0 4px; max-width: 760px; }
+  .note { font-size: .85rem; color: var(--text-2); }
+  .panel { background: var(--surface-2); border-radius: 12px; padding: 18px; margin-top: 20px; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; align-items: center; }
+  .presets span { font-size: .9rem; color: var(--text-2); margin-right: 4px; }
+  .presets button { font: inherit; font-size: .9rem; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--axis); background: var(--surface); color: var(--text); }
+  .presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .presets button:focus-visible, input[type=range]:focus-visible, svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+  .control label { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: .95rem; }
+  .control output { font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .control .help { font-size: .82rem; color: var(--text-2); margin: 2px 0 0; }
+  input[type=range] { width: 100%; accent-color: var(--accent); margin: 8px 0 0; height: 24px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+  .tile { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; }
+  .tile .label { font-size: .85rem; color: var(--text-2); }
+  .tile .value { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px; }
+  .tile .delta { font-size: .85rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .delta.good { color: var(--good); } .delta.bad { color: var(--bad); } .delta.same { color: var(--text-2); }
+
+  .story { font-size: 1.02rem; margin: 18px 0 0; padding: 14px 16px; border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 0 12px 12px 0; }
+
+  .legend { display: flex; gap: 18px; font-size: .88rem; color: var(--text-2); margin: 20px 0 4px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+  .legend .peak-key { display: inline-block; width: 14px; height: 12px; background: var(--peak); border: 1px solid var(--grid); vertical-align: middle; margin-right: 6px; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .chart { position: relative; }
+  .chart h3 { font-size: .98rem; margin: 8px 0 0; }
+  .chart p { font-size: .82rem; color: var(--text-2); margin: 0 0 4px; }
+  .chart svg { display: block; width: 100%; height: 250px; touch-action: pan-y; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface); color: var(--text);
+    border: 1px solid var(--grid); border-radius: 8px; padding: 8px 10px; font-size: .82rem; line-height: 1.4;
+    box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 150px; display: none; z-index: 2; }
+  .tooltip .row { display: flex; align-items: center; gap: 6px; }
+  .tooltip strong { font-variant-numeric: tabular-nums; }
+  .tooltip i { display: inline-block; width: 14px; border-top: 2px solid; }
+
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--grid); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-2); font-weight: 600; }
+  tr.total td { font-weight: 700; border-bottom: none; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--accent); font-size: .92rem; }
+  .table-wrap { overflow-x: auto; }
+
+  @media (max-width: 760px) {
+    .controls, .charts { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tile .value { font-size: 1.4rem; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a href="../">&larr; Back to the case study</a>
+  <h1>Try it yourself: fix the peak-hour gap</h1>
+  <p class="lede">Customers want a helper in 10 minutes, mostly at 8–10 am and 6–8 pm. Change who works when, how many
+    helpers you hire and what you pay them, and see what happens to bookings and profit.</p>
+  <p class="note">All numbers come from a simulation, not a real company. Each setting is the average of 3 simulated
+    runs over 4 weeks. <a href="../docs/ASSUMPTIONS.html">What the model assumes</a>.</p>
+
+  <noscript><p class="story">This page needs JavaScript to work. The same results are in the
+    <a href="../">case study</a>.</p></noscript>
+
+  <section class="panel" aria-labelledby="plan-h">
+    <h2 id="plan-h">Your plan</h2>
+    <div class="presets" role="group" aria-label="Start from a preset">
+      <span>Start from:</span>
+      <button type="button" data-preset="110,0,160,100">Today</button>
+      <button type="button" data-preset="110,100,160,100">Split shifts (my pick)</button>
+      <button type="button" data-preset="130,0,160,100">Hire 20 more helpers</button>
+    </div>
+    <div class="controls">
+      <div class="control">
+        <label for="helpers">Helpers on the team <output id="helpers-out" for="helpers"></output></label>
+        <input id="helpers" type="range" min="0" max="5" step="1">
+        <p class="help">Today there are 110. More helpers cover more requests, but you pay them for every hour, busy or not.</p>
+      </div>
+      <div class="control">
+        <label for="split">Mid-day helpers moved to split shifts <output id="split-out" for="split"></output></label>
+        <input id="split" type="range" min="0" max="4" step="1">
+        <p class="help">Mid-day shift: 10 am–6 pm. Split shift: 7–11 am, then 4–8 pm. Same 8 hours, moved to the busy times.</p>
+      </div>
+      <div class="control">
+        <label for="pay">Helper pay per hour <output id="pay-out" for="pay"></output></label>
+        <input id="pay" type="range" min="120" max="220" step="10">
+        <p class="help">Press reports put these apps at ₹150–180 an hour.</p>
+      </div>
+      <div class="control">
+        <label for="bonus">Split-shift bonus per day <output id="bonus-out" for="bonus"></output></label>
+        <input id="bonus" type="range" min="0" max="200" step="25">
+        <p class="help">Extra pay for the long day and two commutes. Only paid to helpers on split shifts.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="result-h">
+    <h2 id="result-h" style="margin-top:26px">What happens over 4 weeks, compared with today</h2>
+    <div class="tiles" aria-live="polite">
+      <div class="tile"><div class="label">Got a helper within 10 min</div><div class="value" id="k-ontime"></div><div class="delta" id="d-ontime"></div></div>
+      <div class="tile"><div class="label">Shown "no helpers nearby"</div><div class="value" id="k-nosup"></div><div class="delta" id="d-nosup"></div></div>
+      <div class="tile"><div class="label">Completed bookings</div><div class="value" id="k-done"></div><div class="delta" id="d-done"></div></div>
+      <div class="tile"><div class="label">Profit vs today</div><div class="value" id="k-net"></div><div class="delta" id="d-net"></div></div>
+    </div>
+    <p class="story" id="story" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="hour-h">
+    <h2 id="hour-h" style="margin-top:26px">Hour by hour</h2>
+    <div class="legend" aria-hidden="true">
+      <span><i style="border-color:var(--mine)"></i>Your plan</span>
+      <span><i style="border-color:var(--today);border-top-style:dashed"></i>Today</span>
+      <span><b class="peak-key"></b>Busy hours</span>
+    </div>
+    <div class="charts">
+      <figure class="chart" style="margin:0">
+        <h3>Shown "no helpers nearby"</h3>
+        <p>Share of people who picked a service and were turned away. Lower is better.</p>
+        <svg id="c-nosup" tabindex="0" role="img" aria-label="Line chart of the no-helpers rate by hour, your plan versus today. Use the left and right arrow keys to read each hour."></svg>
+        <div class="tooltip" role="status"></div>
+      </figure>
+      <figure class="chart" style="margin:0">
+        <h3>Got a helper within 10 minutes</h3>
+        <p>Share of people who picked a service. Higher is better.</p>
+        <svg id="c-ontime" tabindex="0" role="img" aria-label="Line chart of the share served within 10 minutes by hour, your plan versus today. Use the left and right arrow keys to read each hour."></svg>
+        <div class="tooltip" role="status"></div>
+      </figure>
+    </div>
+    <details>
+      <summary>Show these numbers as a table</summary>
+      <div class="table-wrap"><table id="t-hours"></table></div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="money-h">
+    <h2 id="money-h">How the profit adds up</h2>
+    <p class="note" style="margin-top:0">Over 4 weeks, compared with today at the same hourly pay. Prices are per task (₹59–₹119). Helper pay counts every hour on shift.</p>
+    <div class="table-wrap"><table id="t-money"></table></div>
+  </section>
+
+  <p class="note" style="margin-top:28px">How this was built: the simulator was run 90 times (6 team sizes × 5 shift mixes × 3 random
+    seeds), and this page looks up the matching result. Pay and bonus are applied in your browser.
+    Rebuild the data with <code>python3 src/explore_data.py</code>.
+    <a href="https://github.com/manankannase/instant-home-services-analytics">Code on GitHub</a>.</p>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  const D = window.EXPLORE;
+  const story = document.getElementById("story");
+  if (!D || !D.grid) {
+    story.textContent = "The data file did not load, so the calculator can't run. Try reloading the page.";
+    return;
+  }
+
+  // ---------- inputs ----------
+  const el = id => document.getElementById(id);
+  const inputs = { helpers: el("helpers"), split: el("split"), pay: el("pay"), bonus: el("bonus") };
+  const BASE_HELPERS = +D.baseline.split("_")[0];
+  const DEFAULTS = { helpers: BASE_HELPERS, split: 0, pay: 160, bonus: 100 };
+
+  function readState() {
+    return {
+      helpers: D.helpers[+inputs.helpers.value],
+      split: D.split[+inputs.split.value],
+      pay: +inputs.pay.value,
+      bonus: +inputs.bonus.value,
+    };
+  }
+  function setState(s) {
+    inputs.helpers.value = Math.max(0, D.helpers.indexOf(s.helpers));
+    inputs.split.value = Math.max(0, D.split.indexOf(s.split));
+    inputs.pay.value = s.pay;
+    inputs.bonus.value = s.bonus;
+  }
+
+  // ---------- model ----------
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  function summarise(key, pay, bonus) {
+    const runs = D.grid[key];
+    const hourly = D.hours.map((_, i) => {
+      const sel = sum(runs.map(r => r.selected[i]));
+      return {
+        selected: sel / runs.length,
+        nosup: sel ? sum(runs.map(r => r.no_supply[i])) / sel : 0,
+        ontime: sel ? sum(runs.map(r => r.on_time[i])) / sel : 0,
+      };
+    });
+    const sel = sum(runs.map(r => sum(r.selected)));
+    return {
+      hourly,
+      ontime: sum(runs.map(r => sum(r.on_time))) / sel,
+      nosup: sum(runs.map(r => sum(r.no_supply))) / sel,
+      completed: sum(runs.map(r => r.completed)) / runs.length,
+      perSeed: runs.map(r => ({ gmv: r.gmv, pay: r.helper_hours * pay, bonus: r.split_days * bonus, splitDays: r.split_days })),
+    };
+  }
+
+  // ---------- formatting ----------
+  const pct = x => (100 * x).toFixed(1) + "%";
+  const int = x => Math.round(x).toLocaleString("en-IN");
+  function rupees(x) {
+    const sign = x < 0 ? "−" : "";
+    const a = Math.abs(x);
+    if (a >= 1e5) return sign + "₹" + (a / 1e5).toFixed(2) + " L";
+    return sign + "₹" + Math.round(a).toLocaleString("en-IN");
+  }
+  const signed = (x, f) => (x > 0 ? "+" : x < 0 ? "−" : "±") + f(Math.abs(x));
+  const hourLabel = h => h === 12 ? "12 pm" : h < 12 ? h + " am" : (h - 12) + " pm";
+  const hourRange = h => hourLabel(h).replace(/ (am|pm)$/, "") + "–" + hourLabel(h + 1);
+
+  function setDelta(node, value, goodWhenUp, text, eps) {
+    const tiny = Math.abs(value) < eps;
+    node.className = "delta " + (tiny ? "same" : (value > 0) === goodWhenUp ? "good" : "bad");
+    const word = tiny ? "about the same as today" : ((value > 0) === goodWhenUp ? "better than today" : "worse than today");
+    node.textContent = tiny ? word : text + " · " + word;
+  }
+
+  // ---------- charts ----------
+  const SVG = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs, parent) {
+    const n = document.createElementNS(SVG, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  // Fixed y-axes across all settings, so the lines move but the scale doesn't.
+  const MAX_NOSUP = Math.ceil(10 * Math.max(...Object.keys(D.grid).flatMap(k => summarise(k, 0, 0).hourly.map(h => h.nosup)))) / 10;
+
+  const charts = [
+    { svg: el("c-nosup"), field: "nosup", yMax: Math.max(0.1, MAX_NOSUP) },
+    { svg: el("c-ontime"), field: "ontime", yMax: 1 },
+  ];
+  charts.forEach(c => {
+    c.tip = c.svg.parentElement.querySelector(".tooltip");
+    c.focus = null;
+    const show = i => { c.focus = i; drawChart(c); };
+    c.svg.addEventListener("pointermove", e => show(nearestHour(c, e)));
+    c.svg.addEventListener("pointerdown", e => show(nearestHour(c, e)));
+    c.svg.addEventListener("pointerleave", () => { c.focus = null; drawChart(c); });
+    c.svg.addEventListener("blur", () => { c.focus = null; drawChart(c); });
+    c.svg.addEventListener("keydown", e => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const n = D.hours.length;
+      show(c.focus === null ? 0 : Math.min(n - 1, Math.max(0, c.focus + (e.key === "ArrowRight" ? 1 : -1))));
+    });
+  });
+
+  function layout(c) {
+    const w = c.svg.clientWidth || 480, h = c.svg.clientHeight || 250;
+    const m = { l: 42, r: 74, t: 10, b: 28 };
+    const n = D.hours.length;
+    const x = i => m.l + (w - m.l - m.r) * (i / (n - 1));
+    const y = v => m.t + (h - m.t - m.b) * (1 - v / c.yMax);
+    return { w, h, m, x, y, n };
+  }
+  function nearestHour(c, e) {
+    const L = layout(c);
+    const px = e.clientX - c.svg.getBoundingClientRect().left;
+    return Math.min(L.n - 1, Math.max(0, Math.round((px - L.m.l) / ((L.w - L.m.l - L.m.r) / (L.n - 1)))));
+  }
+
+  let current = null, today = null;
+
+  function drawChart(c) {
+    if (!current) return;
+    const L = layout(c), s = c.svg;
+    s.textContent = "";
+    s.setAttribute("viewBox", `0 0 ${L.w} ${L.h}`);
+    const half = (L.x(1) - L.x(0)) / 2;
+
+    // busy-hour bands: 8-10 am and 6-8 pm
+    [[8, 9], [18, 19]].forEach(([a, b]) => {
+      const i0 = D.hours.indexOf(a), i1 = D.hours.indexOf(b);
+      svgEl("rect", { x: L.x(i0) - half, y: L.m.t, width: L.x(i1) - L.x(i0) + 2 * half, height: L.h - L.m.t - L.m.b, fill: "var(--peak)" }, s);
+    });
+    // gridlines + y labels
+    const step = c.yMax > 0.5 ? 0.25 : 0.1;
+    for (let v = 0; v <= c.yMax + 1e-9; v += step) {
+      svgEl("line", { x1: L.m.l, x2: L.w - L.m.r, y1: L.y(v), y2: L.y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, s);
+      const t = svgEl("text", { x: L.m.l - 8, y: L.y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-2)" }, s);
+      t.textContent = Math.round(v * 100) + "%";
+    }
+    // x labels every 2 hours
+    D.hours.forEach((h, i) => {
+      if (h % (L.w < 420 ? 4 : 2) !== 0) return;
+      const t = svgEl("text", { x: L.x(i), y: L.h - 8, "text-anchor": "middle", "font-size": 11, fill: "var(--text-2)" }, s);
+      t.textContent = hourLabel(h);
+    });
+
+    const series = [
+      { name: "Today", data: today.hourly, color: "var(--today)", dash: "5 4" },
+      { name: "Your plan", data: current.hourly, color: "var(--mine)", dash: null },
+    ];
+    series.forEach(se => {
+      const d = se.data.map((p, i) => (i ? "L" : "M") + L.x(i).toFixed(1) + " " + L.y(p[c.field]).toFixed(1)).join(" ");
+      const a = { d, fill: "none", stroke: se.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" };
+      if (se.dash) a["stroke-dasharray"] = se.dash;
+      svgEl("path", a, s);
+    });
+    // end labels, nudged apart so they never overlap
+    const last = L.n - 1;
+    const ends = series.map(se => ({ se, y: L.y(se.data[last][c.field]) }));
+    ends.sort((a, b) => a.y - b.y);
+    if (ends[1].y - ends[0].y < 14) { const mid = (ends[0].y + ends[1].y) / 2; ends[0].y = mid - 7; ends[1].y = mid + 7; }
+    ends.forEach(e => {
+      const t = svgEl("text", { x: L.x(last) + 8, y: e.y + 4, "font-size": 11, fill: "var(--text-2)" }, s);
+      t.textContent = e.se.name;
+    });
+
+    // crosshair + tooltip
+    if (c.focus === null) { c.tip.style.display = "none"; return; }
+    const i = c.focus, hx = L.x(i);
+    svgEl("line", { x1: hx, x2: hx, y1: L.m.t, y2: L.h - L.m.b, stroke: "var(--text-2)", "stroke-width": 1 }, s);
+    series.forEach(se => svgEl("circle", { cx: hx, cy: L.y(se.data[i][c.field]), r: 4.5, fill: se.color, stroke: "var(--surface)", "stroke-width": 2 }, s));
+
+    const tip = c.tip;
+    tip.textContent = "";
+    const head = document.createElement("div");
+    head.textContent = hourRange(D.hours[i]) + " · " + int(current.hourly[i].selected) + " requests";
+    head.style.color = "var(--text-2)";
+    tip.appendChild(head);
+    series.slice().reverse().forEach(se => {
+      const row = document.createElement("div"); row.className = "row";
+      const key = document.createElement("i"); key.style.borderColor = se.color; if (se.dash) key.style.borderTopStyle = "dashed";
+      const val = document.createElement("strong"); val.textContent = pct(se.data[i][c.field]);
+      const lab = document.createElement("span"); lab.textContent = se.name;
+      row.append(key, val, lab); tip.appendChild(row);
+    });
+    tip.style.display = "block";
+    const box = c.svg.getBoundingClientRect(), parent = c.svg.parentElement.getBoundingClientRect();
+    const tw = tip.offsetWidth;
+    let left = box.left - parent.left + hx + 12;
+    if (left + tw > parent.width) left = box.left - parent.left + hx - tw - 12;
+    tip.style.left = Math.max(0, left) + "px";
+    tip.style.top = (box.top - parent.top + 8) + "px";
+  }
+
+  // ---------- tables ----------
+  function fillTable(table, header, rows, totalLast) {
+    table.textContent = "";
+    const thead = table.createTHead().insertRow();
+    header.forEach(h => { const th = document.createElement("th"); th.textContent = h; thead.appendChild(th); });
+    const body = table.createTBody();
+    rows.forEach((r, i) => {
+      const tr = body.insertRow();
+      if (totalLast && i === rows.length - 1) tr.className = "total";
+      r.forEach(v => { tr.insertCell().textContent = v; });
+    });
+  }
+
+  // ---------- render ----------
+  function render() {
+    const st = readState();
+    const key = st.helpers + "_" + st.split;
+    current = summarise(key, st.pay, st.bonus);
+    today = summarise(D.baseline, st.pay, st.bonus);
+
+    // control readouts
+    const dh = st.helpers - BASE_HELPERS;
+    el("helpers-out").textContent = st.helpers + (dh === 0 ? " (today)" : ` (${dh > 0 ? "+" : "−"}${Math.abs(dh)})`);
+    const moved = Math.round(st.helpers * 0.20 * st.split / 100);
+    el("split-out").textContent = st.split + "%" + (st.split ? ` (about ${moved} people)` : " (today)");
+    el("pay-out").textContent = "₹" + st.pay;
+    el("bonus-out").textContent = st.split ? "₹" + st.bonus : "₹" + st.bonus + " (no one on split)";
+    inputs.bonus.setAttribute("aria-valuetext", "₹" + st.bonus);
+    inputs.pay.setAttribute("aria-valuetext", "₹" + st.pay + " per hour");
+
+    // preset buttons
+    document.querySelectorAll("[data-preset]").forEach(b => {
+      const [h, sp, p, bo] = b.dataset.preset.split(",").map(Number);
+      b.setAttribute("aria-pressed", String(h === st.helpers && sp === st.split && p === st.pay && bo === st.bonus));
+    });
+
+    // money, paired by seed
+    const nets = current.perSeed.map((r, i) => {
+      const b = today.perSeed[i];
+      return { gmv: r.gmv - b.gmv, pay: r.pay - b.pay, bonus: r.bonus, net: (r.gmv - b.gmv) - (r.pay - b.pay) - r.bonus };
+    });
+    const mean = f => sum(nets.map(f)) / nets.length;
+    const m = { gmv: mean(n => n.gmv), pay: mean(n => n.pay), bonus: mean(n => n.bonus), net: mean(n => n.net) };
+    const lo = Math.min(...nets.map(n => n.net)), hi = Math.max(...nets.map(n => n.net));
+
+    // tiles
+    const dOn = current.ontime - today.ontime, dNs = current.nosup - today.nosup, dDone = current.completed - today.completed;
+    el("k-ontime").textContent = pct(current.ontime);
+    setDelta(el("d-ontime"), dOn, true, signed(100 * dOn, v => v.toFixed(1) + " pts"), 0.002);
+    el("k-nosup").textContent = pct(current.nosup);
+    setDelta(el("d-nosup"), dNs, false, signed(100 * dNs, v => v.toFixed(1) + " pts"), 0.002);
+    el("k-done").textContent = int(current.completed);
+    setDelta(el("d-done"), dDone, true, signed(dDone, int), 20);
+    const isToday = key === D.baseline;
+    el("k-net").textContent = isToday ? "₹0" : signed(m.net, rupees);
+    const dn = el("d-net");
+    if (isToday) { dn.className = "delta same"; dn.textContent = "this is today's setup"; }
+    else {
+      dn.className = "delta " + (lo > 0 ? "good" : hi < 0 ? "bad" : "same");
+      dn.textContent = lo > 0 ? `makes money in all 3 runs (${rupees(lo)} to ${rupees(hi)})`
+        : hi < 0 ? `loses money in all 3 runs (${rupees(lo)} to ${rupees(hi)})`
+        : `too close to call: ${signed(lo, rupees)} to ${signed(hi, rupees)} across runs`;
+    }
+
+    // plain-English summary
+    let text;
+    if (isToday) {
+      text = `This is today. ${pct(today.nosup)} of people who try to book are told "no helpers nearby", mostly at the busy hours, ` +
+             `while helpers sit idle around midday. Try moving mid-day helpers to split shifts, or hiring more, and compare.`;
+    } else {
+      const extraHelpers = dh > 0 ? `${dh} more helpers` : dh < 0 ? `${-dh} fewer helpers` : "";
+      const splitTxt = st.split ? `${st.split}% of mid-day helpers on split shifts` : "";
+      const what = [extraHelpers, splitTxt].filter(Boolean).join(" and ");
+      const verdict = lo > 0 && dOn < -0.003
+                      ? `Profit goes up by about ${rupees(m.net)}, but only because you pay fewer helpers: ${pct(current.nosup)} of people are now turned away (today ${pct(today.nosup)}). That breaks the 10-minute promise, and turned-away customers book less in future.`
+                    : lo > 0 ? `It pays for itself: about ${rupees(m.net)} more profit in 4 weeks.`
+                    : hi < 0 ? `But it costs more than it brings in: about ${rupees(-m.net)} less profit in 4 weeks.`
+                    : `Money-wise it's roughly break-even, and the 3 runs disagree on the sign.`;
+      text = `With ${what}, ${pct(current.ontime)} of people get a helper within 10 minutes (today ${pct(today.ontime)}) ` +
+             `and ${int(Math.abs(dDone))} ${dDone >= 0 ? "more" : "fewer"} bookings get done. ${verdict}`;
+      if (st.split && dh === 0) text += " Same team, same hours: only the timing changed.";
+      // midday (11 am-4 pm) on-time, weighted by requests
+      const mid = r => { const hs = r.hourly.filter((_, i) => D.hours[i] >= 11 && D.hours[i] < 16);
+        return sum(hs.map(h => h.ontime * h.selected)) / sum(hs.map(h => h.selected)); };
+      const dMid = mid(current) - mid(today);
+      // biggest hour-level jump in turn-aways
+      let gap = 0;
+      current.hourly.forEach((h, i) => { if (h.nosup - today.hourly[i].nosup > current.hourly[gap].nosup - today.hourly[gap].nosup) gap = i; });
+      const jump = current.hourly[gap].nosup - today.hourly[gap].nosup;
+      if (jump > 0.1) {
+        text += ` The catch: at ${hourRange(D.hours[gap])}, ${pct(current.hourly[gap].nosup)} of people are turned away (today ${pct(today.hourly[gap].nosup)}).`;
+        if (D.hours[gap] === 13) text += " Morning helpers stop taking jobs 30 minutes before their shift ends at 2 pm, and split-shift helpers aren't back until 4 pm. Few people book then, but a short overlap shift would close the gap.";
+      } else if (dMid < -0.03) {
+        text += ` The catch: midday gets thinner, and on-time there falls from ${pct(mid(today))} to ${pct(mid(current))} (11 am–4 pm is only a small share of requests).`;
+      }
+      if (dh > 0 && !st.split) text += " Most of the extra pay goes on quiet midday hours when the new helpers have little to do.";
+    }
+    story.textContent = text;
+
+    // money table
+    fillTable(el("t-money"), ["", "Average of 3 runs"], [
+      ["Extra money from completed bookings", signed(m.gmv, rupees)],
+      ["Extra helper pay (more people or hours)", signed(-m.pay, rupees)],
+      ["Split-shift bonus", signed(-m.bonus, rupees)],
+      ["Profit vs today", signed(m.net, rupees)],
+    ], true);
+
+    // hourly table
+    fillTable(el("t-hours"), ["Hour", "Requests", "No helpers: today", "No helpers: your plan", "In 10 min: today", "In 10 min: your plan"],
+      D.hours.map((h, i) => [hourRange(h), int(current.hourly[i].selected), pct(today.hourly[i].nosup), pct(current.hourly[i].nosup),
+                             pct(today.hourly[i].ontime), pct(current.hourly[i].ontime)]));
+
+    charts.forEach(drawChart);
+  }
+
+  Object.values(inputs).forEach(i => i.addEventListener("input", render));
+  document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => {
+    const [helpers, split, pay, bonus] = b.dataset.preset.split(",").map(Number);
+    setState({ helpers, split, pay, bonus });
+    render();
+  }));
+  let resizeTimer;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => charts.forEach(drawChart), 100); });
+
+  setState(DEFAULTS);
+  render();
+})();
+</script>
+</body>
+</html>

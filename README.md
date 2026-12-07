@@ -1,6 +1,6 @@
 # Instant Home Services: supply–demand analytics and a product case study
 
-**[Read it as a website](https://manankannase.github.io/instant-home-services-analytics/)** · **[Code on GitHub](https://github.com/manankannase/instant-home-services-analytics)**
+**[Read it as a website](https://manankannase.github.io/instant-home-services-analytics/)** · **[Try the interactive model](https://manankannase.github.io/instant-home-services-analytics/explore/)** · **[Code on GitHub](https://github.com/manankannase/instant-home-services-analytics)**
 
 Why does a "helper in 10 minutes" promise break, and what should the product team do about it?
 This repo works through that question end to end. It simulates a 10-minute home-help marketplace,
@@ -94,6 +94,9 @@ constraint.
 | Split shifts (same paid hours, +₹100/day premium) | 38.7% | 12.5% | +1,946 | **+₹1.22 L** |
 | Hire 15% more helpers | 37.2% | 16.1% | +976 | −₹3.58 L |
 
+**[Try it yourself](https://manankannase.github.io/instant-home-services-analytics/explore/):** move the sliders for team size, split shifts, pay and bonus, and watch bookings,
+on-time rate and profit change hour by hour.
+
 A roster can't be switched back and forth by day, so the PRD proposes a **matched-cluster pilot
 with a difference-in-differences readout**. Helper earnings per hour and helper retention are hard
 guardrails, because a split shift stretches the working day to 13 hours.
@@ -117,6 +120,8 @@ src/simulate.py    marketplace simulator -> data/marketplace.db (SQLite)
 sql/metrics.sql    every product metric as a named SQL query
 src/analyze.py     runs the SQL, H1 experiment readout, figures 01-06, reports/results.md
 src/scenarios.py   H2 what-if over 5 seeds, figure 07, reports/scenarios.md
+src/explore_data.py  90-run grid behind the interactive page -> explore/data.js
+explore/           the interactive page (plain HTML + JS, no build step)
 tests/             data invariant checks (run after simulate)
 run.py             runs everything in order
 docs/              TEARDOWN, PRD, ASSUMPTIONS, HOW_I_BUILT_THIS (plain-English walkthrough)
@@ -149,6 +154,8 @@ py -m venv .venv
    at once and no job starts outside a shift
 3. run the SQL and the experiment readout
 4. run the scenarios
+
+The interactive page has its own data file. Rebuild it with `python3 src/explore_data.py` (about 40 seconds).
 
 Everything is seeded, so you get exactly the numbers shown here. The steps can also be run one by
 one from `src/`.

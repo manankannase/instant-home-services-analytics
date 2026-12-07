@@ -189,6 +189,24 @@ the kind of thing that breaks when the data grows 100 times bigger, so it was wo
 
 ---
 
+## Step 10: Let people play with it
+
+**What:** A [page with sliders](https://manankannase.github.io/instant-home-services-analytics/explore/)
+where you set team size, how many mid-day helpers move to split shifts, hourly pay and the bonus,
+and see on-time rate, "no helpers", bookings and profit change, hour by hour.
+
+**How:** Running the simulator live in a browser would be slow. So I ran it ahead of time for every
+combination of team size and split share (6 × 5 settings, 3 runs each, 90 runs in all), and saved
+the results in a small file. The page just looks up the matching result. Pay and bonus are only
+arithmetic, so the page works those out on the spot.
+
+**Why:** Reading "split shifts win" is one thing; dragging a slider and watching the morning
+spike shrink is another. It also caught something the summary tables hid. Move *every* mid-day
+helper to a split shift and nobody is free at 1–2 pm, so 45% of people booking then get turned
+away. I added that to the PRD's risks.
+
+---
+
 ## What I'd do next with real data
 
 1. **Swap the fake city for real app logs:** booking events, helper locations and shift rosters.

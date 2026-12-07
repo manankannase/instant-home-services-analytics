@@ -121,8 +121,9 @@ A roster can't flip on and off every day, so this needs a different test from th
   works if helpers want it. That's why it's opt-in with a premium, and why helper retention is a
   stop condition.
 - **Too few helpers opt in.** Test premiums of ₹75, ₹100 and ₹150 in the pilot.
-- **Midday gets thin.** The morning and evening shifts still cover midday, but I'd track the
-  11 am–4 pm "no helpers" rate.
+- **Midday gets thin.** If every mid-day helper switches, 1–2 pm "no helpers" jumps from 0% to about 45%
+  in the model: morning helpers stop taking jobs at 1:30, and split helpers are back at 4. Few people
+  book then, but the pilot should keep a short overlap shift and track the 11 am–4 pm "no helpers" rate.
 - **The simulation is optimistic.** That's the point of the pilot. Don't build the business case
   on these numbers.
 
